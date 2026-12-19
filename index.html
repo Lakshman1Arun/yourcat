@@ -290,37 +290,15 @@
             Start Camera
         </button>
 
+        <button id="recalButton" style="display:none;margin-left:12px;">
+            Recalibrate
+        </button>
+
     </div>
 
 
-    <div
-        id="debug"
-        class="debug">
-
-        <div id="debugSmile">
-            Smile: 0
-        </div>
-
-        <div id="debugJaw">
-            Jaw: 0
-        </div>
-
-        <div id="debugEyes">
-            Eyes: 0
-        </div>
-
-        <div id="debugBrow">
-            Brow: 0
-        </div>
-
-        <div id="debugBlink">
-            Blink: 0
-        </div>
-
-        <div id="debugFrown">
-            Frown: 0
-        </div>
-
+    <div id="debug" class="debug">
+        <div id="debugText" style="white-space:pre;line-height:1.5;"></div>
     </div>
 
 </div>
@@ -500,23 +478,9 @@ DEBUG ELEMENTS
 ===========================================================
 */
 
-const debugSmile =
-    document.getElementById("debugSmile");
-
-const debugJaw =
-    document.getElementById("debugJaw");
-
-const debugEyes =
-    document.getElementById("debugEyes");
-
-const debugBrow =
-    document.getElementById("debugBrow");
-
-const debugBlink =
-    document.getElementById("debugBlink");
-
-const debugFrown =
-    document.getElementById("debugFrown");
+const debugBox = document.getElementById("debug");
+const debugText = document.getElementById("debugText");
+const recalButton = document.getElementById("recalButton");
 
 
 
@@ -590,38 +554,25 @@ async function initializeMediaPipe() {
         Create Face Landmarker.
         */
 
-        faceLandmarker =
-            await FaceLandmarker.createFromOptions(
+        const MODEL =
+            "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 
-                vision,
+        const makeOptions = delegate => ({
+            baseOptions: { modelAssetPath: MODEL, delegate },
+            runningMode: "VIDEO",
+            numFaces: 1,
+            outputFaceBlendshapes: true,
+            minFaceDetectionConfidence: 0.5,
+            minFacePresenceConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
 
-                {
-
-                    baseOptions: {
-
-                        modelAssetPath:
-                            "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
-
-                        delegate: "GPU"
-
-                    },
-
-
-                    runningMode: "VIDEO",
-
-                    numFaces: 1,
-
-                    outputFaceBlendshapes: true,
-
-                    minFaceDetectionConfidence: 0.5,
-
-                    minFacePresenceConfidence: 0.5,
-
-                    minTrackingConfidence: 0.5
-
-                }
-
-            );
+        try {
+            faceLandmarker = await FaceLandmarker.createFromOptions(vision, makeOptions("GPU"));
+        } catch (gpuError) {
+            console.warn("GPU delegate failed, falling back to CPU:", gpuError);
+            faceLandmarker = await FaceLandmarker.createFromOptions(vision, makeOptions("CPU"));
+        }
 
 
         setStatus(
@@ -719,11 +670,9 @@ async function startCamera() {
 
 
         startButton.style.display = "none";
+        recalButton.style.display = "inline-block";
 
-
-        setStatus(
-            "Camera running. Make a face!"
-        );
+        startCalibration();
 
 
         requestAnimationFrame(
@@ -791,85 +740,192 @@ async function startCamera() {
 
 /*
 ===========================================================
-GET BLENDSHAPE VALUE
+BLENDSHAPE PIPELINE
+===========================================================
+
+raw scores -> smoothing (EMA) -> baseline subtraction -> scores
+
+* Smoothing kills single-frame jitter.
+* Baseline = YOUR resting face, measured once at start.
+  Everyone's neutral face looks different (resting frown,
+  resting smile, small eyes). Subtracting it makes the
+  thresholds work for everybody.
 ===========================================================
 */
 
-function getBlendshape(
-    categories,
-    name
-) {
+const SMOOTHING = 0.45;          // 0..1, higher = more responsive
+const CALIBRATION_MS = 1800;
 
-    const item =
-        categories.find(
+let smoothed = {};
+let baseline = {};
+let calibration = null;          // { start, sums, frames } while calibrating
+let debugOn = new URLSearchParams(location.search).has("debug");
+let lastScores = null;
 
-            category =>
-                category.categoryName === name
-
-        );
-
-
-    if (!item) {
-
-        return 0;
-
+function smoothCategories(categories) {
+    for (const c of categories) {
+        const prev = smoothed[c.categoryName];
+        smoothed[c.categoryName] =
+            prev === undefined
+                ? c.score
+                : prev + SMOOTHING * (c.score - prev);
     }
-
-
-    return item.score;
-
 }
 
+function startCalibration() {
+    calibration = { start: performance.now(), sums: {}, frames: 0 };
+    currentExpression = null;
+    candidateExpression = null;
+    setStatus("Calibrating: relax your face for 2 seconds...");
+    expressionElement.textContent = "RELAX...";
+}
+
+function feedCalibration() {
+    for (const name in smoothed) {
+        calibration.sums[name] = (calibration.sums[name] || 0) + smoothed[name];
+    }
+    calibration.frames++;
+
+    if (performance.now() - calibration.start >= CALIBRATION_MS && calibration.frames > 10) {
+        baseline = {};
+        for (const name in calibration.sums) {
+            baseline[name] = calibration.sums[name] / calibration.frames;
+        }
+        calibration = null;
+        setStatus("Camera running. Make a face!");
+    }
+}
+
+/* value above your own resting level */
+function bs(name) {
+    const v = smoothed[name] || 0;
+    const b = baseline[name] || 0;
+    return Math.max(0, v - b);
+}
+
+/* raw value, for things that are never "resting" (tongue, wink) */
+function raw(name) {
+    return smoothed[name] || 0;
+}
+
+const avg = (a, b) => (bs(a) + bs(b)) / 2;
 
 
 /*
 ===========================================================
 CLASSIFY EXPRESSION
 ===========================================================
+
+Why SAD was failing before:
+
+1. It only looked at mouthFrown > 0.30. MediaPipe's
+   mouthFrown almost never gets that high on a real
+   webcam; people show sadness mostly with the INNER
+   eyebrows going up, the chin pushing up (mouthShrugLower)
+   and the lips pressing together.
+2. The "confused" rule (browInnerUp > 0.45) ran BEFORE
+   sad and swallowed exactly the sad faces that had raised
+   inner brows.
+3. No calibration, no smoothing.
+
+Now sad is a weighted score of all the sad signals.
+===========================================================
 */
 
-function classifyExpression(categories) {
-    const smile = (getBlendshape(categories, "mouthSmileLeft") + getBlendshape(categories, "mouthSmileRight")) / 2;
-    const jaw = getBlendshape(categories, "jawOpen");
-    const eyeWide = (getBlendshape(categories, "eyeWideLeft") + getBlendshape(categories, "eyeWideRight")) / 2;
-    const browDownLeft = getBlendshape(categories, "browDownLeft");
-    const browDownRight = getBlendshape(categories, "browDownRight");
-    const browDown = (browDownLeft + browDownRight) / 2;
-    const browInnerUp = getBlendshape(categories, "browInnerUp");
-    const blinkLeft = getBlendshape(categories, "eyeBlinkLeft");
-    const blinkRight = getBlendshape(categories, "eyeBlinkRight");
-    const blink = (blinkLeft + blinkRight) / 2;
-    const frown = (getBlendshape(categories, "mouthFrownLeft") + getBlendshape(categories, "mouthFrownRight")) / 2;
-    const pucker = getBlendshape(categories, "mouthPucker") || getBlendshape(categories, "mouthFunnel");
-    const tongue = getBlendshape(categories, "tongueOut");
-    const sneer = (getBlendshape(categories, "noseSneerLeft") + getBlendshape(categories, "noseSneerRight")) / 2;
-    const browAsym = Math.abs(browDownLeft - browDownRight);
+function classifyExpression() {
 
-    const wink = (blinkLeft > 0.65 && blinkRight < 0.35) || (blinkRight > 0.65 && blinkLeft < 0.35);
+    const smile      = avg("mouthSmileLeft", "mouthSmileRight");
+    const jaw        = bs("jawOpen");
+    const eyeWide    = avg("eyeWideLeft", "eyeWideRight");
+    const browDownL  = bs("browDownLeft");
+    const browDownR  = bs("browDownRight");
+    const browDown   = (browDownL + browDownR) / 2;
+    const browInner  = bs("browInnerUp");
+    const browOuter  = avg("browOuterUpLeft", "browOuterUpRight");
+    const blinkL     = bs("eyeBlinkLeft");
+    const blinkR     = bs("eyeBlinkRight");
+    const blink      = (blinkL + blinkR) / 2;
+    const frown      = avg("mouthFrownLeft", "mouthFrownRight");
+    const press      = avg("mouthPressLeft", "mouthPressRight");
+    const shrug      = bs("mouthShrugLower");
+    const rollLower  = bs("mouthRollLower");
+    const lowerDown  = avg("mouthLowerDownLeft", "mouthLowerDownRight");
+    const sneer      = avg("noseSneerLeft", "noseSneerRight");
+    const pucker     = Math.max(bs("mouthPucker"), bs("mouthFunnel") * 0.8);
+    const tongue     = raw("tongueOut");
+    const browAsym   = Math.abs(browDownL - browDownR);
+    const mouthAsym  = Math.abs(bs("mouthLeft") - bs("mouthRight"));
 
-    /* Update debug display */
-    if (debugSmile) debugSmile.textContent = "Smile: " + smile.toFixed(2);
-    if (debugJaw) debugJaw.textContent = "Jaw: " + jaw.toFixed(2);
-    if (debugEyes) debugEyes.textContent = "Eyes: " + eyeWide.toFixed(2);
-    if (debugBrow) debugBrow.textContent = "Brow: " + browDown.toFixed(2);
-    if (debugBlink) debugBlink.textContent = "Blink: " + blink.toFixed(2);
-    if (debugFrown) debugFrown.textContent = "Frown: " + frown.toFixed(2);
+    const wink =
+        (raw("eyeBlinkLeft") > 0.6 && raw("eyeBlinkRight") < 0.3) ||
+        (raw("eyeBlinkRight") > 0.6 && raw("eyeBlinkLeft") < 0.3);
 
-    /* Priority Order */
-    if (wink) return "wink";
-    if (tongue > 0.25) return "silly";
-    if (pucker > 0.40) return "kissy";
-    if (sneer > 0.35) return "disgusted";
-    if (jaw > 0.50 && smile > 0.40) return "screaming";
-    if (eyeWide > 0.40 && jaw > 0.30) return "shocked";
-    if (smile > 0.45) return "happy";
-    if (browDown > 0.45 && smile < 0.30) return "angry";
-    if (browAsym > 0.30 || (browInnerUp > 0.45 && browDown < 0.25)) return "confused";
-    if (frown > 0.30) return "sad";
-    if (blink > 0.65) return "sleepy";
+    /* ---- weighted emotion scores ---- */
+
+    const sadScore =
+        browInner * 1.3 +
+        frown     * 1.6 +
+        shrug     * 0.8 +
+        press     * 0.5 +
+        rollLower * 0.4 -
+        smile     * 2.0 -
+        jaw       * 0.8;
+
+    const angryScore =
+        browDown * 1.4 +
+        sneer    * 0.5 +
+        press    * 0.5 +
+        avg("eyeSquintLeft", "eyeSquintRight") * 0.4 -
+        smile    * 1.5 -
+        browInner * 0.8;
+
+    const confusedScore =
+        browAsym  * 1.8 +
+        mouthAsym * 1.2 +
+        browOuter * 0.6 -
+        frown     * 1.5 -
+        smile     * 1.0;
+
+    lastScores = {
+        smile, jaw, eyeWide, browDown, browInner, frown, press, shrug,
+        blink, sad: sadScore, angry: angryScore, confused: confusedScore
+    };
+
+    /* ---- decisions (most distinctive first) ---- */
+
+    if (wink)                                   return "wink";
+    if (tongue > 0.25)                          return "silly";
+    if (pucker > 0.40)                          return "kissy";
+    if (sneer > 0.35 && smile < 0.3)            return "disgusted";
+    if (jaw > 0.45 && smile > 0.35)             return "screaming";
+    if (eyeWide > 0.30 && jaw > 0.25)           return "shocked";
+    if (smile > 0.35)                           return "happy";
+    if (sadScore > 0.40)                        return "sad";
+    if (angryScore > 0.45)                      return "angry";
+    if (confusedScore > 0.30)                   return "confused";
+    if (blink > 0.55)                           return "sleepy";
 
     return "neutral";
 }
+
+function renderDebug() {
+    if (!debugOn || !lastScores) {
+        debugBox.style.display = "none";
+        return;
+    }
+    debugBox.style.display = "block";
+    debugText.textContent =
+        Object.entries(lastScores)
+            .map(([k, v]) => k.padEnd(10) + v.toFixed(2).padStart(6) + "  " + "#".repeat(Math.max(0, Math.round(v * 20))))
+            .join("\n") +
+        "\n\n(press D to hide, R to recalibrate)";
+}
+
+window.addEventListener("keydown", e => {
+    if (e.key === "d" || e.key === "D") { debugOn = !debugOn; renderDebug(); }
+    if ((e.key === "r" || e.key === "R") && cameraStarted) startCalibration();
+});
+
 
 
 /*
@@ -969,8 +1025,8 @@ function processStableExpression(
     */
 
     if (
-        heldTime >= 400 &&
-        cooldown >= 700
+        heldTime >= 250 &&
+        cooldown >= 450
     ) {
 
         showCat(
@@ -1052,12 +1108,19 @@ function detectExpression() {
                     );
 
                 if (results.faceBlendshapes && results.faceBlendshapes.length > 0) {
-                    const categories = results.faceBlendshapes[0].categories;
-                    const expression = classifyExpression(categories);
-                    expressionElement.textContent = expression.toUpperCase();
-                    processStableExpression(expression);
+                    smoothCategories(results.faceBlendshapes[0].categories);
+
+                    if (calibration) {
+                        feedCalibration();
+                    } else {
+                        const expression = classifyExpression();
+                        expressionElement.textContent = expression.toUpperCase();
+                        processStableExpression(expression);
+                        renderDebug();
+                    }
                 } else {
                     expressionElement.textContent = "No face detected";
+                    smoothed = {};
                 }
             } catch (error) {
                 console.error("Detection error:", error);
@@ -1076,6 +1139,7 @@ INITIALIZATION & EVENT LISTENERS
 */
 
 startButton.addEventListener("click", startCamera);
+recalButton.addEventListener("click", startCalibration);
 
 initializeMediaPipe();
 
