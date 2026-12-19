@@ -7,302 +7,167 @@
     <title>Super ultra virus obliterator Cam</title>
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
-        body {
+        html, body {
             margin: 0;
-            min-height: 100vh;
-
-            background: #111;
-            color: #fff;
-
-            font-family:
-                Arial,
-                Helvetica,
-                sans-serif;
-
-            display: flex;
-            justify-content: center;
-            align-items: center;
-
-            padding: 25px;
-        }
-
-        .app {
-            width: 100%;
-            max-width: 1100px;
-        }
-
-        h1 {
-            text-align: center;
-            margin: 0 0 8px;
-            font-size: 32px;
-        }
-
-        .subtitle {
-            text-align: center;
-            color: #999;
-            margin-bottom: 25px;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
-
-        .panel {
-            background: #1c1c1c;
-            border-radius: 18px;
-            padding: 16px;
-        }
-
-        .panel-title {
-            font-size: 18px;
-            font-weight: bold;
-            margin-bottom: 12px;
-        }
-
-        .media {
-            width: 100%;
-            aspect-ratio: 4 / 3;
-
-            background: #000;
-
-            border-radius: 12px;
-
-            overflow: hidden;
-
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        video {
             width: 100%;
             height: 100%;
+            overflow: hidden;
+            background: #111;
+            color: #fff;
+            font-family: Arial, Helvetica, sans-serif;
+        }
 
+        /* ---------- FULL PAGE CAMERA ---------- */
+
+        #webcam {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
             object-fit: cover;
-
             transform: scaleX(-1);
+            background: #000;
+        }
+
+        #overlay {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+        }
+
+        /* ---------- CAT (random spot, stays put) ---------- */
+
+        #catBox {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: clamp(120px, 22vw, 240px);
+            padding: 8px 8px 0;
+            background: #fff;
+            border-radius: 18px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+            color: #333;
+            text-align: center;
+            opacity: 0;
+            transform: scale(.7) rotate(var(--tilt, 0deg));
+            transition: opacity .18s ease, transform .28s cubic-bezier(.2, 1.4, .4, 1);
+            pointer-events: none;
+        }
+
+        #catBox.show {
+            opacity: 1;
+            transform: scale(1) rotate(var(--tilt, 0deg));
         }
 
         #catImage {
+            display: block;
             width: 100%;
-            height: 100%;
-
+            height: auto;
+            max-height: 40vh;
             object-fit: contain;
-
-            display: none;
+            border-radius: 12px;
         }
 
-        .placeholder {
-            color: #555;
-            font-size: 22px;
-            text-align: center;
-        }
-
-        .expression {
-            margin-top: 15px;
-
-            text-align: center;
-
-            font-size: 24px;
-            font-weight: bold;
-        }
-
-        .status {
-            margin-top: 8px;
-
-            text-align: center;
-
-            color: #999;
-
+        #catName {
             font-size: 14px;
-
-            min-height: 20px;
+            font-weight: bold;
+            padding: 8px 0 9px;
         }
 
-        .controls {
+        /* ---------- MINIMAL UI ---------- */
+
+        #toast {
+            position: fixed;
+            left: 50%;
+            bottom: 22px;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, .55);
+            backdrop-filter: blur(6px);
+            padding: 9px 18px;
+            border-radius: 999px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity .25s;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        #toast.show { opacity: 1; }
+
+        #gate {
+            position: fixed;
+            inset: 0;
             display: flex;
+            flex-direction: column;
             justify-content: center;
-
-            margin-top: 20px;
+            align-items: center;
+            gap: 14px;
+            text-align: center;
+            background: #111;
+            padding: 24px;
+            z-index: 10;
+            transition: opacity .35s;
         }
+
+        #gate.hide { opacity: 0; pointer-events: none; }
+
+        #gate .big { font-size: 56px; }
+        #gate .title { font-size: 22px; font-weight: bold; }
+        #gate .msg { color: #999; max-width: 380px; line-height: 1.45; }
 
         button {
             border: none;
-
             background: #fff;
             color: #111;
-
             padding: 13px 28px;
-
             border-radius: 10px;
-
             font-size: 16px;
             font-weight: bold;
-
             cursor: pointer;
         }
 
-        button:hover {
-            opacity: 0.85;
-        }
+        button:hover { opacity: .85; }
 
-        button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
+        #retryButton { display: none; }
 
-        .debug {
-            margin-top: 20px;
-
-            background: #181818;
-
-            border-radius: 12px;
-
-            padding: 15px;
-
-            font-family: monospace;
-
-            font-size: 13px;
-
-            color: #aaa;
-
+        #debug {
+            position: fixed;
+            left: 12px;
+            bottom: 12px;
             display: none;
-        }
-
-        .debug div {
-            margin: 3px 0;
-        }
-
-        @media (max-width: 750px) {
-
-            body {
-                padding: 12px;
-            }
-
-            .grid {
-                grid-template-columns: 1fr;
-            }
-
-            h1 {
-                font-size: 26px;
-            }
+            background: rgba(0, 0, 0, .6);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font: 12px/1.5 monospace;
+            color: #bbb;
+            white-space: pre;
         }
     </style>
 </head>
 
-
 <body>
 
-<div class="app">
+<video id="webcam" autoplay playsinline muted></video>
+<canvas id="overlay"></canvas>
 
-    <h1>ultra virus pounder</h1>
-
-    <div class="subtitle">
-        Make a face. don't ask why.
-    </div>
-
-
-    <div class="grid">
-
-        <!-- CAMERA -->
-
-        <div class="panel">
-
-            <div class="panel-title">
-                You
-            </div>
-
-            <div class="media">
-
-                <video
-                    id="webcam"
-                    autoplay
-                    playsinline
-                    muted>
-                </video>
-
-            </div>
-
-            <div
-                id="expression"
-                class="expression">
-                Waiting...
-            </div>
-
-            <div
-                id="cameraStatus"
-                class="status">
-                Click Start Camera
-            </div>
-
-        </div>
-
-
-        <!-- CAT -->
-
-        <div class="panel">
-
-            <div class="panel-title">
-                Your Cat
-            </div>
-
-            <div class="media">
-
-                <div
-                    id="catPlaceholder"
-                    class="placeholder">
-                    🐱<br>
-                    Your cat is waiting...
-                </div>
-
-                <img
-                    id="catImage"
-                    alt="Cat meme">
-
-            </div>
-
-            <div
-                id="catName"
-                class="expression">
-                Waiting for you
-            </div>
-
-            <div
-                id="catStatus"
-                class="status">
-                Make an expression
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <div class="controls">
-
-        <button id="startButton">
-            Start Camera
-        </button>
-
-        <button id="recalButton" style="display:none;margin-left:12px;">
-            Recalibrate
-        </button>
-
-    </div>
-
-
-    <div id="debug" class="debug">
-        <div id="debugText" style="white-space:pre;line-height:1.5;"></div>
-    </div>
-
+<div id="catBox">
+    <img id="catImage" alt="Cat meme">
+    <div id="catName"></div>
 </div>
 
+<div id="toast"></div>
+<div id="debug"></div>
+
+<div id="gate">
+    <div class="big">🐱</div>
+    <div class="title">Make a face. Don't ask why.</div>
+    <div class="msg" id="gateMsg">Please allow camera access so your cat can see you.</div>
+    <button id="retryButton">Allow camera</button>
+</div>
 
 
 <script type="module">
@@ -310,249 +175,124 @@
 /*
 ===========================================================
 CAT IMAGES
-===========================================================
 
-PUT YOUR DIRECT IMAGE URLs HERE.
-
-IMPORTANT:
-
-A Pinterest PAGE URL is NOT an image URL.
-
-For example, this:
-
-https://in.pinterest.com/asteroftheuniverse/silly-cat-memes
-
-is a Pinterest board.
-
-It cannot be used directly as:
-
-<img src="...">
-
-You need the actual image URL.
-
-You can also use local files:
-
-cats/happy.jpg
-cats/shocked.jpg
-cats/angry.jpg
-
-If you put the images in a "cats" folder next to index.html,
-this is actually the recommended approach.
-
-Example:
-
-project/
-│
-├── index.html
-│
-└── cats/
-    ├── happy.jpg
-    ├── shocked.jpg
-    ├── angry.jpg
-    ├── sad.jpg
-    ├── wink.jpg
-    └── neutral.jpg
-
+Put them in a "cats" folder next to index.html:
+happy, shocked, angry, sad, wink, sleepy, silly, kissy,
+confused, disgusted, screaming, neutral
+(.jpg .png .webp .jpeg .gif all work)
 ===========================================================
 */
 
 const CATS = {
-
-    happy: {
-        name: "Happy Cat",
-        url: "cats/happy.jpg"
-    },
-
-    shocked: {
-        name: "SHOCKED CAT",
-        url: "cats/shocked.jpg"
-    },
-
-    angry: {
-        name: "Angry Cat",
-        url: "cats/angry.jpg"
-    },
-
-    sad: {
-        name: "Sad Cat",
-        url: "cats/sad.jpg"
-    },
-
-    wink: {
-        name: "Smug / Wink Cat",
-        url: "cats/wink.jpg"
-    },
-
-    sleepy: {
-        name: "Sleepy Cat",
-        url: "cats/sleepy.jpg"
-    },
-
-    silly: {
-        name: "Silly / Blep Cat",
-        url: "cats/silly.jpg"
-    },
-
-    kissy: {
-        name: "Kissy / Pout Cat",
-        url: "cats/kissy.jpg"
-    },
-
-    confused: {
-        name: "Confused Cat",
-        url: "cats/confused.jpg"
-    },
-
-    disgusted: {
-        name: "Disgusted Cat",
-        url: "cats/disgusted.jpg"
-    },
-
-    screaming: {
-        name: "Screaming / Laughing Cat",
-        url: "cats/screaming.jpg"
-    },
-
-    neutral: {
-        name: "Judging Cat",
-        url: "cats/neutral.jpg"
-    }
-
+    happy:     { name: "Happy Cat",                emoji: "😄" },
+    shocked:   { name: "SHOCKED CAT",              emoji: "😮" },
+    angry:     { name: "Angry Cat",                emoji: "😠" },
+    sad:       { name: "Sad Cat",                  emoji: "😢" },
+    wink:      { name: "Smug / Wink Cat",          emoji: "😉" },
+    sleepy:    { name: "Sleepy Cat",               emoji: "😴" },
+    silly:     { name: "Silly / Blep Cat",         emoji: "😛" },
+    kissy:     { name: "Kissy / Pout Cat",         emoji: "😘" },
+    confused:  { name: "Confused Cat",             emoji: "😕" },
+    disgusted: { name: "Disgusted Cat",            emoji: "🤢" },
+    screaming: { name: "Screaming / Laughing Cat", emoji: "😆" },
+    neutral:   { name: "Judging Cat",              emoji: "😐" }
 };
 
+const FORMATS = [".jpg", ".png", ".webp", ".jpeg", ".gif"];
 
-
-/*
-===========================================================
-MEDIAPIPE IMPORT
-===========================================================
-
-Use UNPKG's actual module file.
-
-===========================================================
-*/
 
 import {
     FaceLandmarker,
     FilesetResolver
-} from
-"https://unpkg.com/@mediapipe/tasks-vision@0.10.35/vision_bundle.mjs";
+} from "https://unpkg.com/@mediapipe/tasks-vision@0.10.35/vision_bundle.mjs";
 
 
+/* ---------- DOM ---------- */
 
-/*
-===========================================================
-DOM ELEMENTS
-===========================================================
-*/
-
-const video =
-    document.getElementById("webcam");
-
-const startButton =
-    document.getElementById("startButton");
-
-const expressionElement =
-    document.getElementById("expression");
-
-const cameraStatus =
-    document.getElementById("cameraStatus");
-
-const catImage =
-    document.getElementById("catImage");
-
-const catPlaceholder =
-    document.getElementById("catPlaceholder");
-
-const catName =
-    document.getElementById("catName");
-
-const catStatus =
-    document.getElementById("catStatus");
+const video      = document.getElementById("webcam");
+const canvas     = document.getElementById("overlay");
+const ctx        = canvas.getContext("2d");
+const catBox     = document.getElementById("catBox");
+const catImage   = document.getElementById("catImage");
+const catName    = document.getElementById("catName");
+const toast      = document.getElementById("toast");
+const gate       = document.getElementById("gate");
+const gateMsg    = document.getElementById("gateMsg");
+const retryButton= document.getElementById("retryButton");
+const debugBox   = document.getElementById("debug");
 
 
-
-/*
-===========================================================
-DEBUG ELEMENTS
-===========================================================
-*/
-
-const debugBox = document.getElementById("debug");
-const debugText = document.getElementById("debugText");
-const recalButton = document.getElementById("recalButton");
-
-
-
-/*
-===========================================================
-STATE
-===========================================================
-*/
+/* ---------- STATE ---------- */
 
 let faceLandmarker = null;
-
 let cameraStarted = false;
-
 let lastVideoTime = -1;
 
 let currentExpression = null;
-
 let candidateExpression = null;
-
 let candidateSince = 0;
-
 let lastExpressionChange = 0;
 
+let faceBox = null;            // smoothed, in screen pixels
+let liveLabel = "neutral";
+let lastPlaced = null;         // last cat rectangle
+let overlapSince = 0;
+
+let debugOn = new URLSearchParams(location.search).has("debug");
+let lastScores = null;
+
+const resolvedSrc = {};        // expression -> working image url
 
 
-/*
-===========================================================
-SET STATUS
-===========================================================
-*/
+/* ---------- SMALL HELPERS ---------- */
 
-function setStatus(message) {
+let toastTimer = null;
+function showToast(text, ms = 0) {
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    if (ms) toastTimer = setTimeout(() => toast.classList.remove("show"), ms);
+}
+function hideToast() { toast.classList.remove("show"); }
 
-    cameraStatus.textContent = message;
+function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width  = Math.round(window.innerWidth  * dpr);
+    canvas.height = Math.round(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
 
+
+/* ---------- PRELOAD CAT IMAGES (tries every extension) ---------- */
+
+function tryLoad(url) {
+    return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => resolve(true);
+        img.onerror = () => resolve(false);
+        img.src = url;
+    });
+}
+
+async function preloadCats() {
+    await Promise.all(Object.keys(CATS).map(async key => {
+        for (const ext of FORMATS) {
+            const url = "cats/" + key + ext;
+            if (await tryLoad(url)) { resolvedSrc[key] = url; return; }
+        }
+    }));
 }
 
 
-
-/*
-===========================================================
-LOAD MEDIAPIPE
-===========================================================
-*/
+/* ---------- MEDIAPIPE ---------- */
 
 async function initializeMediaPipe() {
-
     try {
-
-        setStatus(
-            "Loading face detection model..."
+        const vision = await FilesetResolver.forVisionTasks(
+            "https://unpkg.com/@mediapipe/tasks-vision@0.10.35/wasm"
         );
-
-
-        /*
-        FilesetResolver needs the WASM directory.
-
-        IMPORTANT:
-        This version exists in the MediaPipe package.
-        */
-
-        const vision =
-            await FilesetResolver.forVisionTasks(
-
-                "https://unpkg.com/@mediapipe/tasks-vision@0.10.35/wasm"
-
-            );
-
-
-        /*
-        Create Face Landmarker.
-        */
 
         const MODEL =
             "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
@@ -574,201 +314,78 @@ async function initializeMediaPipe() {
             faceLandmarker = await FaceLandmarker.createFromOptions(vision, makeOptions("CPU"));
         }
 
-
-        setStatus(
-            "AI ready. Click Start Camera."
-        );
-
+        if (cameraStarted) startCalibration();
 
     } catch (error) {
-
-        console.error(
-            "MediaPipe initialization failed:",
-            error
-        );
-
-
-        setStatus(
-            "AI ERROR: " +
-            error.message
-        );
-
-
-        startButton.disabled = true;
-
+        console.error("MediaPipe initialization failed:", error);
+        showToast("Could not load face detection: " + error.message);
     }
-
 }
 
 
-
-/*
-===========================================================
-CAMERA
-===========================================================
-*/
+/* ---------- CAMERA (asked immediately on page load) ---------- */
 
 async function startCamera() {
-
-    if (!faceLandmarker) {
-
-        setStatus(
-            "Face detection is still loading..."
-        );
-
-        return;
-
-    }
-
+    retryButton.style.display = "none";
+    gateMsg.textContent = "Please allow camera access so your cat can see you.";
 
     try {
-
-        setStatus(
-            "Requesting camera permission..."
-        );
-
-
-        /*
-        Ask browser for webcam.
-
-        No microphone.
-        */
-
-        const stream =
-            await navigator.mediaDevices.getUserMedia({
-
-                video: {
-
-                    facingMode: "user",
-
-                    width: {
-                        ideal: 1280
-                    },
-
-                    height: {
-                        ideal: 720
-                    }
-
-                },
-
-                audio: false
-
-            });
-
-
-        /*
-        Connect camera to video element.
-        */
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: "user",
+                width:  { ideal: 1280 },
+                height: { ideal: 720 }
+            },
+            audio: false
+        });
 
         video.srcObject = stream;
-
-
         await video.play();
 
-
         cameraStarted = true;
+        gate.classList.add("hide");
 
+        if (faceLandmarker) startCalibration();
+        else showToast("Loading face detection...");
 
-        startButton.style.display = "none";
-        recalButton.style.display = "inline-block";
-
-        startCalibration();
-
-
-        requestAnimationFrame(
-            detectExpression
-        );
-
+        requestAnimationFrame(detectExpression);
 
     } catch (error) {
+        console.error("Camera error:", error);
 
-        console.error(
-            "Camera error:",
-            error
-        );
+        const messages = {
+            NotAllowedError:  "Camera permission was blocked. Allow it in your browser's site settings, then try again.",
+            NotFoundError:    "No webcam was found.",
+            NotReadableError: "The camera is being used by another app."
+        };
 
-
-        if (
-            error.name ===
-            "NotAllowedError"
-        ) {
-
-            setStatus(
-                "Camera permission was denied. Allow camera access in Brave."
-            );
-
-        }
-
-        else if (
-            error.name ===
-            "NotFoundError"
-        ) {
-
-            setStatus(
-                "No webcam was found."
-            );
-
-        }
-
-        else if (
-            error.name ===
-            "NotReadableError"
-        ) {
-
-            setStatus(
-                "Camera is being used by another application."
-            );
-
-        }
-
-        else {
-
-            setStatus(
-                "Camera error: " +
-                error.name +
-                " — " +
-                error.message
-            );
-
-        }
-
+        gateMsg.textContent = messages[error.name] || ("Camera error: " + error.name);
+        retryButton.style.display = "block";
+        gate.classList.remove("hide");
     }
-
 }
-
 
 
 /*
 ===========================================================
 BLENDSHAPE PIPELINE
-===========================================================
 
-raw scores -> smoothing (EMA) -> baseline subtraction -> scores
-
-* Smoothing kills single-frame jitter.
-* Baseline = YOUR resting face, measured once at start.
-  Everyone's neutral face looks different (resting frown,
-  resting smile, small eyes). Subtracting it makes the
-  thresholds work for everybody.
+raw -> smoothing -> baseline (your resting face) -> scores
 ===========================================================
 */
 
-const SMOOTHING = 0.45;          // 0..1, higher = more responsive
+const SMOOTHING = 0.45;
 const CALIBRATION_MS = 1800;
 
 let smoothed = {};
 let baseline = {};
-let calibration = null;          // { start, sums, frames } while calibrating
-let debugOn = new URLSearchParams(location.search).has("debug");
-let lastScores = null;
+let calibration = null;
 
 function smoothCategories(categories) {
     for (const c of categories) {
         const prev = smoothed[c.categoryName];
         smoothed[c.categoryName] =
-            prev === undefined
-                ? c.score
-                : prev + SMOOTHING * (c.score - prev);
+            prev === undefined ? c.score : prev + SMOOTHING * (c.score - prev);
     }
 }
 
@@ -776,8 +393,7 @@ function startCalibration() {
     calibration = { start: performance.now(), sums: {}, frames: 0 };
     currentExpression = null;
     candidateExpression = null;
-    setStatus("Calibrating: relax your face for 2 seconds...");
-    expressionElement.textContent = "RELAX...";
+    showToast("Relax your face for a second...");
 }
 
 function feedCalibration() {
@@ -792,147 +408,479 @@ function feedCalibration() {
             baseline[name] = calibration.sums[name] / calibration.frames;
         }
         calibration = null;
-        setStatus("Camera running. Make a face!");
+        showToast("Ready. Make a face!", 1800);
     }
 }
 
-/* value above your own resting level */
 function bs(name) {
-    const v = smoothed[name] || 0;
-    const b = baseline[name] || 0;
-    return Math.max(0, v - b);
+    return Math.max(0, (smoothed[name] || 0) - (baseline[name] || 0));
 }
-
-/* raw value, for things that are never "resting" (tongue, wink) */
-function raw(name) {
-    return smoothed[name] || 0;
-}
-
+function raw(name) { return smoothed[name] || 0; }
 const avg = (a, b) => (bs(a) + bs(b)) / 2;
 
 
-/*
-===========================================================
-CLASSIFY EXPRESSION
-===========================================================
-
-Why SAD was failing before:
-
-1. It only looked at mouthFrown > 0.30. MediaPipe's
-   mouthFrown almost never gets that high on a real
-   webcam; people show sadness mostly with the INNER
-   eyebrows going up, the chin pushing up (mouthShrugLower)
-   and the lips pressing together.
-2. The "confused" rule (browInnerUp > 0.45) ran BEFORE
-   sad and swallowed exactly the sad faces that had raised
-   inner brows.
-3. No calibration, no smoothing.
-
-Now sad is a weighted score of all the sad signals.
-===========================================================
-*/
+/* ---------- CLASSIFY ---------- */
 
 function classifyExpression() {
 
-    const smile      = avg("mouthSmileLeft", "mouthSmileRight");
-    const jaw        = bs("jawOpen");
-    const eyeWide    = avg("eyeWideLeft", "eyeWideRight");
-    const browDownL  = bs("browDownLeft");
-    const browDownR  = bs("browDownRight");
-    const browDown   = (browDownL + browDownR) / 2;
-    const browInner  = bs("browInnerUp");
-    const browOuter  = avg("browOuterUpLeft", "browOuterUpRight");
-    const blinkL     = bs("eyeBlinkLeft");
-    const blinkR     = bs("eyeBlinkRight");
-    const blink      = (blinkL + blinkR) / 2;
-    const frown      = avg("mouthFrownLeft", "mouthFrownRight");
-    const press      = avg("mouthPressLeft", "mouthPressRight");
-    const shrug      = bs("mouthShrugLower");
-    const rollLower  = bs("mouthRollLower");
-    const lowerDown  = avg("mouthLowerDownLeft", "mouthLowerDownRight");
-    const sneer      = avg("noseSneerLeft", "noseSneerRight");
-    const pucker     = Math.max(bs("mouthPucker"), bs("mouthFunnel") * 0.8);
-    const tongue     = raw("tongueOut");
-    const browAsym   = Math.abs(browDownL - browDownR);
-    const mouthAsym  = Math.abs(bs("mouthLeft") - bs("mouthRight"));
+    const smile     = avg("mouthSmileLeft", "mouthSmileRight");
+    const jaw       = bs("jawOpen");
+    const eyeWide   = avg("eyeWideLeft", "eyeWideRight");
+    const browDownL = bs("browDownLeft");
+    const browDownR = bs("browDownRight");
+    const browDown  = (browDownL + browDownR) / 2;
+    const browInner = bs("browInnerUp");
+    const browOuter = avg("browOuterUpLeft", "browOuterUpRight");
+    const blink     = (bs("eyeBlinkLeft") + bs("eyeBlinkRight")) / 2;
+    const frown     = avg("mouthFrownLeft", "mouthFrownRight");
+    const press     = avg("mouthPressLeft", "mouthPressRight");
+    const shrug     = bs("mouthShrugLower");
+    const rollLower = bs("mouthRollLower");
+    const sneer     = avg("noseSneerLeft", "noseSneerRight");
+    const pucker    = Math.max(bs("mouthPucker"), bs("mouthFunnel") * 0.8);
+    const tongue    = raw("tongueOut");
+    const browAsym  = Math.abs(browDownL - browDownR);
+    const mouthAsym = Math.abs(bs("mouthLeft") - bs("mouthRight"));
 
     const wink =
         (raw("eyeBlinkLeft") > 0.6 && raw("eyeBlinkRight") < 0.3) ||
         (raw("eyeBlinkRight") > 0.6 && raw("eyeBlinkLeft") < 0.3);
 
-    /* ---- weighted emotion scores ---- */
-
     const sadScore =
-        browInner * 1.3 +
-        frown     * 1.6 +
-        shrug     * 0.8 +
-        press     * 0.5 +
-        rollLower * 0.4 -
-        smile     * 2.0 -
-        jaw       * 0.8;
+        browInner * 1.3 + frown * 1.6 + shrug * 0.8 + press * 0.5 +
+        rollLower * 0.4 - smile * 2.0 - jaw * 0.8;
 
     const angryScore =
-        browDown * 1.4 +
-        sneer    * 0.5 +
-        press    * 0.5 +
+        browDown * 1.4 + sneer * 0.5 + press * 0.5 +
         avg("eyeSquintLeft", "eyeSquintRight") * 0.4 -
-        smile    * 1.5 -
-        browInner * 0.8;
+        smile * 1.5 - browInner * 0.8;
 
     const confusedScore =
-        browAsym  * 1.8 +
-        mouthAsym * 1.2 +
-        browOuter * 0.6 -
-        frown     * 1.5 -
-        smile     * 1.0;
+        browAsym * 1.8 + mouthAsym * 1.2 + browOuter * 0.6 -
+        frown * 1.5 - smile * 1.0;
 
     lastScores = {
         smile, jaw, eyeWide, browDown, browInner, frown, press, shrug,
         blink, sad: sadScore, angry: angryScore, confused: confusedScore
     };
 
-    /* ---- decisions (most distinctive first) ---- */
-
-    if (wink)                                   return "wink";
-    if (tongue > 0.25)                          return "silly";
-    if (pucker > 0.40)                          return "kissy";
-    if (sneer > 0.35 && smile < 0.3)            return "disgusted";
-    if (jaw > 0.45 && smile > 0.35)             return "screaming";
-    if (eyeWide > 0.30 && jaw > 0.25)           return "shocked";
-    if (smile > 0.35)                           return "happy";
-    if (sadScore > 0.40)                        return "sad";
-    if (angryScore > 0.45)                      return "angry";
-    if (confusedScore > 0.30)                   return "confused";
-    if (blink > 0.55)                           return "sleepy";
+    if (wink)                           return "wink";
+    if (tongue > 0.25)                  return "silly";
+    if (pucker > 0.40)                  return "kissy";
+    if (sneer > 0.35 && smile < 0.3)    return "disgusted";
+    if (jaw > 0.45 && smile > 0.35)     return "screaming";
+    if (eyeWide > 0.30 && jaw > 0.25)   return "shocked";
+    if (smile > 0.35)                   return "happy";
+    if (sadScore > 0.40)                return "sad";
+    if (angryScore > 0.45)              return "angry";
+    if (confusedScore > 0.30)           return "confused";
+    if (blink > 0.55)                   return "sleepy";
 
     return "neutral";
 }
 
 function renderDebug() {
-    if (!debugOn || !lastScores) {
-        debugBox.style.display = "none";
-        return;
-    }
+    if (!debugOn || !lastScores) { debugBox.style.display = "none"; return; }
     debugBox.style.display = "block";
-    debugText.textContent =
+    debugBox.textContent =
         Object.entries(lastScores)
-            .map(([k, v]) => k.padEnd(10) + v.toFixed(2).padStart(6) + "  " + "#".repeat(Math.max(0, Math.round(v * 20))))
-            .join("\n") +
-        "\n\n(press D to hide, R to recalibrate)";
+            .map(([k, v]) => k.padEnd(10) + v.toFixed(2).padStart(6))
+            .join("\n") + "\n\nD hide · R recalibrate";
 }
 
 window.addEventListener("keydown", e => {
     if (e.key === "d" || e.key === "D") { debugOn = !debugOn; renderDebug(); }
-    if ((e.key === "r" || e.key === "R") && cameraStarted) startCalibration();
+    if ((e.key === "r" || e.key === "R") && cameraStarted && faceLandmarker) startCalibration();
 });
-
 
 
 /*
 ===========================================================
-DISPLAY CAT
+FACE BOX (landmarks -> screen, matches object-fit: cover
+and the mirrored video)
 ===========================================================
 */
+
+function landmarksToBox(landmarks) {
+    const W = window.innerWidth, H = window.innerHeight;
+    const vw = video.videoWidth, vh = video.videoHeight;
+
+    const scale = Math.max(W / vw, H / vh);
+    const offX = (vw * scale - W) / 2;
+    const offY = (vh * scale - H) / 2;
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const p of landmarks) {
+        const x = W - (p.x * vw * scale - offX);   // mirrored
+        const y = p.y * vh * scale - offY;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+    }
+
+    const w = maxX - minX, h = maxY - minY;
+    const padX = w * 0.16, padTop = h * 0.14, padBottom = h * 0.12;
+
+    return {
+        x: minX - padX,
+        y: minY - padTop,
+        w: w + padX * 2,
+        h: h + padTop + padBottom
+    };
+}
+
+function smoothBox(next) {
+    if (!faceBox) { faceBox = next; return; }
+    const a = 0.3;
+    faceBox = {
+        x: faceBox.x + a * (next.x - faceBox.x),
+        y: faceBox.y + a * (next.y - faceBox.y),
+        w: faceBox.w + a * (next.w - faceBox.w),
+        h: faceBox.h + a * (next.h - faceBox.h)
+    };
+}
+
+/*
+===========================================================
+CUTE FRAME  (all drawn in code: no external image needed)
+
+* squircle outline (super-ellipse = very soft corners)
+* pastel gradient stroke + glow + dotted inner ring
+* two soft cat ears that wiggle a little
+* whiskers, twinkling sparkles, floating hearts
+* rounded pill with the current expression
+===========================================================
+*/
+
+const SQ_N = 4.6;   // 2 = ellipse, higher = boxier. 4-5 = soft squircle
+
+function squirclePath(cx, cy, a, b, n = SQ_N) {
+    const steps = 140;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * Math.PI * 2;
+        const c = Math.cos(t), s = Math.sin(t);
+        const x = cx + a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n);
+        const y = cy + b * Math.sign(s) * Math.pow(Math.abs(s), 2 / n);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+}
+
+/* y of the squircle's top edge at horizontal fraction u (-1..1) */
+function topY(cy, b, u, n = SQ_N) {
+    return cy - b * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), n)), 1 / n);
+}
+
+function pillPath(x, y, w, h) {
+    const r = h / 2;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y,     x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x,     y + h, r);
+    ctx.arcTo(x,     y + h, x,     y,     r);
+    ctx.arcTo(x,     y,     x + w, y,     r);
+    ctx.closePath();
+}
+
+function heartPath(x, y, size) {
+    const s = size;
+    ctx.beginPath();
+    ctx.moveTo(x, y + s * 0.35);
+    ctx.bezierCurveTo(x - s * 0.9, y - s * 0.3, x - s * 0.35, y - s * 0.95, x, y - s * 0.4);
+    ctx.bezierCurveTo(x + s * 0.35, y - s * 0.95, x + s * 0.9, y - s * 0.3, x, y + s * 0.35);
+    ctx.closePath();
+}
+
+function sparklePath(x, y, r) {
+    const k = r * 0.18;
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.quadraticCurveTo(x + k, y - k, x + r, y);
+    ctx.quadraticCurveTo(x + k, y + k, x, y + r);
+    ctx.quadraticCurveTo(x - k, y + k, x - r, y);
+    ctx.quadraticCurveTo(x - k, y - k, x, y - r);
+    ctx.closePath();
+}
+
+/* one soft rounded ear; side = -1 (left) or 1 (right) */
+function drawEar(cx, cy, a, b, side, t, grad) {
+    const earW = a * 0.62;
+    const earH = b * 0.34;
+
+    const u1 = side * 0.30, u2 = side * 0.80;
+    const b1 = { x: cx + a * u1, y: topY(cy, b, u1) + 3 };
+    const b2 = { x: cx + a * u2, y: topY(cy, b, u2) + 3 };
+    const pivot = { x: (b1.x + b2.x) / 2, y: (b1.y + b2.y) / 2 };
+
+    const tip = {
+        x: pivot.x + side * earW * 0.16,
+        y: pivot.y - earH
+    };
+
+    const wiggle = Math.sin(t / 650 + (side > 0 ? 0 : 1.6)) * 0.035;
+
+    ctx.save();
+    ctx.translate(pivot.x, pivot.y);
+    ctx.rotate(wiggle);
+    ctx.translate(-pivot.x, -pivot.y);
+
+    /* outer ear */
+    ctx.beginPath();
+    ctx.moveTo(b1.x, b1.y);
+    ctx.bezierCurveTo(
+        b1.x - side * earW * 0.02, b1.y - earH * 0.75,
+        tip.x - side * earW * 0.30, tip.y + earH * 0.05,
+        tip.x - side * earW * 0.04, tip.y
+    );
+    ctx.quadraticCurveTo(tip.x + side * earW * 0.10, tip.y - earH * 0.03, tip.x + side * earW * 0.16, tip.y + earH * 0.22);
+    ctx.bezierCurveTo(
+        b2.x - side * earW * 0.02, b2.y - earH * 0.55,
+        b2.x, b2.y - earH * 0.25,
+        b2.x, b2.y
+    );
+    ctx.closePath();
+
+    ctx.save();
+    ctx.shadowColor = "rgba(255,150,200,.55)";
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "rgba(255,255,255,.9)";
+    ctx.stroke();
+
+    /* inner ear */
+    const ix = pivot.x + side * earW * 0.02;
+    const iy = pivot.y + 1;
+    ctx.beginPath();
+    ctx.moveTo(ix - earW * 0.17, iy);
+    ctx.quadraticCurveTo(ix - earW * 0.17 + side * earW * 0.02, iy - earH * 0.62, tip.x - side * earW * 0.02, tip.y + earH * 0.30);
+    ctx.quadraticCurveTo(ix + earW * 0.20, iy - earH * 0.45, ix + earW * 0.17, iy);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawWhiskers(cx, cy, a, b, t) {
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineWidth = Math.max(2, a * 0.012);
+    ctx.strokeStyle = "rgba(255,255,255,.75)";
+
+    for (const side of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+            const yy = cy + b * (0.06 + i * 0.14);
+            const sx = cx + side * a * 0.985;
+            const len = a * (0.17 - i * 0.015);
+            const sway = Math.sin(t / 900 + i + (side > 0 ? 0 : 2)) * 2;
+            ctx.beginPath();
+            ctx.moveTo(sx, yy);
+            ctx.quadraticCurveTo(
+                sx + side * len * 0.5, yy + (i - 1) * 6 + sway,
+                sx + side * len,       yy + (i - 1) * 13 + sway
+            );
+            ctx.stroke();
+        }
+    }
+    ctx.restore();
+}
+
+function drawFrame() {
+    const W = window.innerWidth, H = window.innerHeight;
+    ctx.clearRect(0, 0, W, H);
+    if (!faceBox) return;
+
+    const t = performance.now();
+    const { x, y, w, h } = faceBox;
+    const cx = x + w / 2, cy = y + h / 2;
+    const a = w / 2, b = h / 2;
+
+    const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+    grad.addColorStop(0,    "#ffb3d1");
+    grad.addColorStop(0.5,  "#d7b8ff");
+    grad.addColorStop(1,    "#ffd3a8");
+
+    /* ears sit behind the frame */
+    drawEar(cx, cy, a, b, -1, t, grad);
+    drawEar(cx, cy, a, b,  1, t, grad);
+
+    /* soft tint inside the frame */
+    squirclePath(cx, cy, a, b);
+    ctx.fillStyle = "rgba(255,255,255,.05)";
+    ctx.fill();
+
+    /* main gradient outline with glow */
+    ctx.save();
+    ctx.shadowColor = "rgba(255,160,210,.85)";
+    ctx.shadowBlur = 22;
+    ctx.lineWidth = Math.max(4, w * 0.02);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = grad;
+    squirclePath(cx, cy, a, b);
+    ctx.stroke();
+    ctx.restore();
+
+    /* thin white highlight on top of the stroke */
+    ctx.save();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(255,255,255,.7)";
+    squirclePath(cx, cy, a - ctx.lineWidth - 2, b - 2);
+    ctx.stroke();
+    ctx.restore();
+
+    /* dotted inner ring (slowly rotating dashes) */
+    ctx.save();
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = "round";
+    ctx.setLineDash([0.1, 11]);
+    ctx.lineDashOffset = -t / 90;
+    ctx.strokeStyle = "rgba(255,255,255,.65)";
+    squirclePath(cx, cy, a - 12, b - 12);
+    ctx.stroke();
+    ctx.restore();
+
+    drawWhiskers(cx, cy, a, b, t);
+
+    /* twinkling sparkles around the frame */
+    const sparkles = [
+        { u: -0.98, v: -0.62, r: 11, ph: 0.0 },
+        { u:  1.04, v: -0.25, r: 8,  ph: 1.4 },
+        { u: -1.06, v:  0.50, r: 7,  ph: 2.6 },
+        { u:  0.92, v:  0.78, r: 10, ph: 3.8 }
+    ];
+    for (const sp of sparkles) {
+        const tw = 0.55 + 0.45 * Math.sin(t / 420 + sp.ph);
+        ctx.save();
+        ctx.globalAlpha = 0.5 + 0.5 * tw;
+        ctx.fillStyle = "#fff";
+        ctx.shadowColor = "rgba(255,190,230,.95)";
+        ctx.shadowBlur = 10;
+        sparklePath(cx + a * sp.u, cy + b * sp.v, sp.r * (0.8 + 0.4 * tw));
+        ctx.fill();
+        ctx.restore();
+    }
+
+    /* two floating hearts */
+    const hearts = [
+        { x: cx + a * 0.98, y: cy - b * 0.80, s: 15, ph: 0.5 },
+        { x: cx - a * 0.92, y: cy + b * 0.82, s: 12, ph: 2.2 }
+    ];
+    for (const hr of hearts) {
+        const bob = Math.sin(t / 700 + hr.ph) * 3;
+        ctx.save();
+        ctx.fillStyle = "#ff8fbf";
+        ctx.strokeStyle = "rgba(255,255,255,.9)";
+        ctx.lineWidth = 1.5;
+        ctx.shadowColor = "rgba(255,120,180,.7)";
+        ctx.shadowBlur = 8;
+        heartPath(hr.x, hr.y + bob, hr.s);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    /* expression pill */
+    const cat = CATS[liveLabel];
+    if (cat) {
+        const label = cat.emoji + "  " + liveLabel;
+        ctx.save();
+        ctx.font = "bold 15px Arial, sans-serif";
+        const tw = ctx.measureText(label).width;
+        const pw = tw + 32, ph = 32;
+        const px = cx - pw / 2;
+        const py = Math.min(y + h + 14, H - ph - 8);
+
+        ctx.shadowColor = "rgba(255,150,200,.6)";
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = "rgba(255,255,255,.95)";
+        pillPath(px, py, pw, ph);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = grad;
+        pillPath(px, py, pw, ph);
+        ctx.stroke();
+
+        ctx.fillStyle = "#c2417d";
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "center";
+        ctx.fillText(label, cx, py + ph / 2 + 1);
+        ctx.restore();
+    }
+}
+
+
+/*
+===========================================================
+CAT PLACEMENT: random spot, away from your face,
+and it STAYS there until the expression changes.
+===========================================================
+*/
+
+function overlaps(a, b, pad = 0) {
+    return !(a.x + a.w + pad < b.x ||
+             b.x + b.w + pad < a.x ||
+             a.y + a.h + pad < b.y ||
+             b.y + b.h + pad < a.y);
+}
+
+function pickSpot(cw, ch) {
+    const W = window.innerWidth, H = window.innerHeight;
+    const margin = 16;
+    const maxX = Math.max(margin, W - cw - margin);
+    const maxY = Math.max(margin, H - ch - margin);
+
+    let best = null, bestScore = -Infinity;
+
+    for (let i = 0; i < 60; i++) {
+        const rect = {
+            x: margin + Math.random() * (maxX - margin),
+            y: margin + Math.random() * (maxY - margin),
+            w: cw, h: ch
+        };
+
+        let score = 0;
+        if (faceBox) {
+            if (overlaps(rect, faceBox, 24)) score -= 1000;
+            else {
+                const dx = (rect.x + cw / 2) - (faceBox.x + faceBox.w / 2);
+                const dy = (rect.y + ch / 2) - (faceBox.y + faceBox.h / 2);
+                score += Math.min(300, Math.hypot(dx, dy)) / 10;
+            }
+        }
+        if (lastPlaced) {
+            const d = Math.hypot(rect.x - lastPlaced.x, rect.y - lastPlaced.y);
+            if (d < 140) score -= 50;       // make sure it visibly moves
+        }
+        score += Math.random();
+
+        if (score > bestScore) { bestScore = score; best = rect; }
+    }
+    return best;
+}
+
+function placeCat() {
+    const cw = catBox.offsetWidth;
+    const ch = catBox.offsetHeight;
+    const spot = pickSpot(cw, ch);
+
+    catBox.style.left = spot.x + "px";
+    catBox.style.top  = spot.y + "px";
+    catBox.style.setProperty("--tilt", (Math.random() * 10 - 5).toFixed(1) + "deg");
+    lastPlaced = spot;
+    overlapSince = 0;
+
+    requestAnimationFrame(() => catBox.classList.add("show"));
+}
 
 function showCat(expression) {
     const cat = CATS[expression];
@@ -941,206 +889,113 @@ function showCat(expression) {
     if (currentExpression === expression) return;
     currentExpression = expression;
 
-    const formats = [".jpg", ".png", ".webp", ".jpeg", ".gif"];
-    let formatIndex = 0;
-    const basePath = "cats/" + expression;
+    catBox.classList.remove("show");
 
-    catImage.onerror = () => {
-        formatIndex++;
-        if (formatIndex < formats.length) {
-            catImage.src = basePath + formats[formatIndex];
-        } else {
+    setTimeout(() => {
+        const src = resolvedSrc[expression];
+        catName.textContent = cat.name;
+
+        if (!src) {
+            /* image missing: show the name only */
+            catImage.removeAttribute("src");
             catImage.style.display = "none";
-            catPlaceholder.style.display = "block";
-            catPlaceholder.innerHTML = `🐱<br><strong>${cat.name}</strong><br><span style="font-size: 13px; color: #888;">Add <code>cats/${expression}.jpg</code> (or .png/.webp)</span>`;
+            placeCat();
+            return;
         }
-    };
 
-    catImage.onload = () => {
         catImage.style.display = "block";
-        catPlaceholder.style.display = "none";
-    };
+        catImage.onload = placeCat;
+        catImage.src = src;
+        if (catImage.complete && catImage.naturalWidth) placeCat();
+    }, 170);
+}
 
-    catImage.src = cat.url;
-    catName.textContent = "🐱 " + cat.name;
-    catStatus.textContent = "Expression: " + expression;
+/* if the face drifts under the cat for a while, nudge it once */
+function checkCatOverlap(now) {
+    if (!lastPlaced || !faceBox || !catBox.classList.contains("show")) return;
+    if (overlaps(lastPlaced, faceBox, 0)) {
+        if (!overlapSince) overlapSince = now;
+        else if (now - overlapSince > 1500) {
+            catBox.classList.remove("show");
+            overlapSince = 0;
+            setTimeout(placeCat, 200);
+        }
+    } else {
+        overlapSince = 0;
+    }
 }
 
 
+/* ---------- STABLE EXPRESSION ---------- */
 
-/*
-===========================================================
-STABLE EXPRESSION
+function processStableExpression(expression) {
+    const now = performance.now();
 
-The user must hold the expression for a
-short period before changing the cat.
-
-This prevents rapid flickering.
-===========================================================
-*/
-
-function processStableExpression(
-    expression
-) {
-
-    const now =
-        performance.now();
-
-
-    /*
-    New candidate.
-    */
-
-    if (
-        candidateExpression !==
-        expression
-    ) {
-
-        candidateExpression =
-            expression;
-
-        candidateSince =
-            now;
-
+    if (candidateExpression !== expression) {
+        candidateExpression = expression;
+        candidateSince = now;
         return;
-
     }
 
-
-    const heldTime =
-        now -
-        candidateSince;
-
-
-    const cooldown =
-        now -
-        lastExpressionChange;
-
-
-    /*
-    Require expression to remain
-    stable for 400ms.
-
-    Then enforce 700ms cooldown.
-    */
-
-    if (
-        heldTime >= 250 &&
-        cooldown >= 450
-    ) {
-
-        showCat(
-            expression
-        );
-
-
-        lastExpressionChange =
-            now;
-
+    if (now - candidateSince >= 250 && now - lastExpressionChange >= 450) {
+        showCat(expression);
+        lastExpressionChange = now;
     }
-
 }
 
 
-
-/*
-===========================================================
-MAIN DETECTION LOOP
-===========================================================
-*/
+/* ---------- MAIN LOOP ---------- */
 
 function detectExpression() {
+    if (!cameraStarted) return;
 
-    if (!cameraStarted) {
-
-        return;
-
-    }
-
-
-    if (
-        !faceLandmarker
-    ) {
-
-        requestAnimationFrame(
-            detectExpression
-        );
-
-        return;
-
-    }
-
-
-    /*
-    Make sure video has dimensions.
-    */
-
-    if (
+    if (faceLandmarker &&
         video.readyState >= 2 &&
         video.videoWidth > 0 &&
-        video.videoHeight > 0
-    ) {
+        video.currentTime !== lastVideoTime) {
 
+        lastVideoTime = video.currentTime;
 
-        /*
-        Only process new video frames.
-        */
+        try {
+            const results = faceLandmarker.detectForVideo(video, performance.now());
 
-        if (
-            video.currentTime !==
-            lastVideoTime
-        ) {
+            if (results.faceBlendshapes && results.faceBlendshapes.length > 0 &&
+                results.faceLandmarks && results.faceLandmarks.length > 0) {
 
-            lastVideoTime =
-                video.currentTime;
+                smoothBox(landmarksToBox(results.faceLandmarks[0]));
+                smoothCategories(results.faceBlendshapes[0].categories);
 
-
-            const timestamp =
-                performance.now();
-
-
-            try {
-
-                const results =
-                    faceLandmarker.detectForVideo(
-                        video,
-                        timestamp
-                    );
-
-                if (results.faceBlendshapes && results.faceBlendshapes.length > 0) {
-                    smoothCategories(results.faceBlendshapes[0].categories);
-
-                    if (calibration) {
-                        feedCalibration();
-                    } else {
-                        const expression = classifyExpression();
-                        expressionElement.textContent = expression.toUpperCase();
-                        processStableExpression(expression);
-                        renderDebug();
-                    }
+                if (calibration) {
+                    feedCalibration();
                 } else {
-                    expressionElement.textContent = "No face detected";
-                    smoothed = {};
+                    const expression = classifyExpression();
+                    liveLabel = expression;
+                    processStableExpression(expression);
+                    renderDebug();
                 }
-            } catch (error) {
-                console.error("Detection error:", error);
+
+                checkCatOverlap(performance.now());
+
+            } else {
+                faceBox = null;
+                smoothed = {};
             }
+        } catch (error) {
+            console.error("Detection error:", error);
         }
     }
 
+    drawFrame();
     requestAnimationFrame(detectExpression);
 }
 
 
-/*
-===========================================================
-INITIALIZATION & EVENT LISTENERS
-===========================================================
-*/
+/* ---------- GO ---------- */
 
-startButton.addEventListener("click", startCamera);
-recalButton.addEventListener("click", startCalibration);
+retryButton.addEventListener("click", startCamera);
 
+startCamera();                       // ask for the camera right away
+preloadCats();
 initializeMediaPipe();
 
 </script>
